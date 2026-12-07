@@ -45,6 +45,9 @@ public sealed partial class Incident
         Latitude = lat; Longitude = lon; ReporterId = reporterId; CreatedUtc = now;
     }
 
+    /// <summary>Required by EF Core to materialise the aggregate. Not for application use.</summary>
+    private Incident() { }
+
     public static Incident Create(Guid id, Actor reporter, Guid municipalityId, Guid? wardId,
         IncidentCategory category, double latitude, double longitude, string description, DateTime nowUtc)
     {

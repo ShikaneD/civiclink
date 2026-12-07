@@ -2,30 +2,34 @@
 
 Last updated: 7 Dec 2026
 
-## Honest state
-The environment used so far has **no .NET SDK, no SQL Server, no Docker and no package-registry access**.
-The domain core has since been built and tested locally (20/20 passing). Everything else is not yet built. The code was written carefully but
-built and verified locally on 7 Dec 2026: 20 of 20 domain tests pass (.NET SDK 10.0.403). Package versions in the test project are unverified and may need bumping.
+## Verified (built and tested locally: .NET SDK 10.0.403, SQL Server LocalDB)
+Test run: 25 of 25 passing.
 
-## Done (written, NOT yet compiled or run)
-- Repo skeleton: `CivicLink.slnx`, `global.json` (.NET 10), `.gitignore`, `.env.example`, `docker-compose.yml` (SQL Server only).
-- `CivicLink.Domain`: roles, categories, incident aggregate with lifecycle rules, official references,
-  verification, independent resolution confirmation, moderation, merge-with-preservation, rule-based duplicate detection.
-- `CivicLink.Domain.Tests`: 20 xUnit tests covering the rules above.
-- ADR 0001.
+### Domain core (`src/CivicLink.Domain`) – 20 tests
+- Incident aggregate with lifecycle rules, official references, community verification,
+  independent resolution confirmation, moderation, merge with report preservation,
+  rule-based duplicate detection.
 
-## Next (in order)
-1. Run `dotnet test`; fix any compile or test failures. Turn on TreatWarningsAsErrors.
-2. `CivicLink.Infrastructure`: EF Core + SQL Server entities, `geography` column with spatial index, migrations.
-3. `CivicLink.Api`: ASP.NET Core Identity, JWT + rotating refresh tokens, tenant/ownership authorisation, incident endpoints, blob storage abstraction.
-4. Integration tests against SQL Server in containers (Testcontainers).
-5. Admin web (React, Vite, Tailwind), then resident mobile (Expo), then field app.
-6. Notifications (FCM boundary), offline sync, announcements, campaigns, i18n, analytics.
-7. CI pipeline, Dockerfile for API, deployment docs, POPIA checklist.
+### Persistence (`src/CivicLink.Infrastructure`) – 5 integration tests
+- EF Core 10 mapping of the Incident aggregate to SQL Server.
+- `geography` column derived from latitude/longitude, with a spatial index (hand-written migration).
+- Migrations: `InitialCreate`, `AddIncidentSpatialIndex`.
+- Repository with a SQL-side spatial duplicate search, then domain rules.
+- Optimistic concurrency via row version.
+- Development database: LocalDB (`CivicLink_Dev`); tests use throwaway LocalDB databases.
+
+## Known limitations
+- Verifier and confirmer sets are stored as JSON on the incident row (not queryable per user).
+- Adding reports or references without changing the incident row does not bump the row version.
+- No Municipality, Ward or Department tables yet (IDs only, no foreign keys).
+- EF package versions are floating (`10.0.*`); pin before release.
 
 ## Not started
-Everything in 2–7 above. No API, database migration, mobile app, admin dashboard or field app exists yet.
+- ASP.NET Core API, authentication and authorisation (Identity, JWT, refresh tokens).
+- File/photo storage, notifications, offline sync.
+- Admin dashboard, resident mobile app, field app.
+- CI pipeline, API Dockerfile, deployment docs, POPIA checklist.
 
-## Blocked / external dependencies
-- Build and test need a machine with .NET 10 SDK, Node 22+, Docker.
-- FCM, map provider and Azure Blob are external; boundaries will be interfaces until you supply accounts (no costs incurred without your approval).
+## Next milestone (M2): API foundation
+Identity and JWT with rotating refresh tokens, group/organisation and role model,
+incident endpoints with server-side authorisation, API integration tests.

@@ -1,8 +1,10 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/CivicLink.Domain/CivicLink.Domain.csproj" />
+    <Project Path="src/CivicLink.Infrastructure/CivicLink.Infrastructure.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/CivicLink.Domain.Tests/CivicLink.Domain.Tests.csproj" />
+    <Project Path="tests/CivicLink.Infrastructure.Tests/CivicLink.Infrastructure.Tests.csproj" />
   </Folder>
 </Solution>
