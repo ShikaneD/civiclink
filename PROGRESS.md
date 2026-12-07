@@ -4,7 +4,7 @@ Last updated: 7 Dec 2026
 
 ## Honest state
 The environment used so far has **no .NET SDK, no SQL Server, no Docker and no package-registry access**.
-Therefore **nothing in this repository has been compiled or tested.** The code was written carefully but
+The domain core has since been built and tested locally (20/20 passing). Everything else is not yet built. The code was written carefully but
 built and verified locally on 7 Dec 2026: 20 of 20 domain tests pass (.NET SDK 10.0.403). Package versions in the test project are unverified and may need bumping.
 
 ## Done (written, NOT yet compiled or run)
