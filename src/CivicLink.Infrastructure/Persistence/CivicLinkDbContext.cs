@@ -1,17 +1,24 @@
 using CivicLink.Domain;
+using CivicLink.Infrastructure.Identity;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using NetTopologySuite.Geometries;
 
 namespace CivicLink.Infrastructure.Persistence;
 
-public sealed class CivicLinkDbContext(DbContextOptions<CivicLinkDbContext> options) : DbContext(options)
+public sealed class CivicLinkDbContext(DbContextOptions<CivicLinkDbContext> options)
+    : IdentityUserContext<AppUser, Guid>(options)
 {
     public const int Wgs84 = 4326;
 
     public DbSet<Incident> Incidents => Set<Incident>();
+    public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
 
-    protected override void OnModelCreating(ModelBuilder modelBuilder) =>
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        base.OnModelCreating(modelBuilder);
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(CivicLinkDbContext).Assembly);
+    }
 
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
     {
