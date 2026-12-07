@@ -1,0 +1,11 @@
+# Development database only. The API container is added when the API project exists.
+services:
+  sql:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:?set in .env}
+    ports: ["1433:1433"]
+    volumes: [sqldata:/var/opt/mssql]
+volumes:
+  sqldata:
