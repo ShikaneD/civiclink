@@ -1,6 +1,7 @@
 using System.Text;
 using System.Threading.RateLimiting;
 using CivicLink.Api.Auth;
+using CivicLink.Api.Incidents;
 using CivicLink.Infrastructure;
 using CivicLink.Infrastructure.Identity;
 using CivicLink.Infrastructure.Persistence;
@@ -59,12 +60,17 @@ builder.Services.AddAuthorization();
 builder.Services.AddScoped<TokenService>();
 
 var authPermitPerMinute = builder.Configuration.GetValue("RateLimiting:AuthPermitPerMinute", 10);
+var writePermitPerMinute = builder.Configuration.GetValue("RateLimiting:WritePermitPerMinute", 30);
 builder.Services.AddRateLimiter(o =>
 {
     o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
     o.AddPolicy("auth", ctx => RateLimitPartition.GetFixedWindowLimiter(
         ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown",
         _ => new FixedWindowRateLimiterOptions { PermitLimit = authPermitPerMinute, Window = TimeSpan.FromMinutes(1) }));
+    // Per authenticated user (falls back to IP). Requires UseRateLimiter to run after authentication.
+    o.AddPolicy("write", ctx => RateLimitPartition.GetFixedWindowLimiter(
+        ctx.User.FindFirst("sub")?.Value ?? ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = writePermitPerMinute, Window = TimeSpan.FromMinutes(1) }));
 });
 
 var app = builder.Build();
@@ -76,12 +82,13 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseExceptionHandler();
-app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseRateLimiter();
 
 app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
 app.MapAuthEndpoints();
+app.MapIncidentEndpoints();
 
 app.Run();
 

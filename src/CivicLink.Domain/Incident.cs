@@ -48,11 +48,14 @@ public sealed partial class Incident
     /// <summary>Required by EF Core to materialise the aggregate. Not for application use.</summary>
     private Incident() { }
 
+    /// <summary>Coarse South Africa bounding box. Precise municipal containment is a spatial query.</summary>
+    public static bool IsWithinSouthAfrica(double latitude, double longitude) =>
+        latitude is >= -35.0 and <= -22.0 && longitude is >= 16.0 and <= 33.0;
+
     public static Incident Create(Guid id, Actor reporter, Guid municipalityId, Guid? wardId,
         IncidentCategory category, double latitude, double longitude, string description, DateTime nowUtc)
     {
-        // South Africa bounding box (coarse sanity check; precise municipal containment is a spatial query).
-        if (latitude is < -35.0 or > -22.0 || longitude is < 16.0 or > 33.0)
+        if (!IsWithinSouthAfrica(latitude, longitude))
             throw new DomainException("invalid_location", "Location must be within South Africa.");
         var text = RequireText(description, "description", 2000);
         var incident = new Incident(id, municipalityId, wardId, category, latitude, longitude, reporter.UserId, nowUtc);

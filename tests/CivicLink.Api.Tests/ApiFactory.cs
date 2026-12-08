@@ -1,6 +1,9 @@
+using CivicLink.Domain;
 using CivicLink.Infrastructure;
+using CivicLink.Infrastructure.Identity;
 using CivicLink.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
@@ -20,6 +23,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         builder.UseSetting("ConnectionStrings:Default", ConnectionString);
         builder.UseSetting("Jwt:SigningKey", "test-only-signing-key-0123456789-abcdefghij");
         builder.UseSetting("RateLimiting:AuthPermitPerMinute", "100000");
+        builder.UseSetting("RateLimiting:WritePermitPerMinute", "100000");
     }
 
     protected override IHost CreateHost(IHostBuilder builder)
@@ -28,6 +32,18 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         using var scope = host.Services.CreateScope();
         scope.ServiceProvider.GetRequiredService<CivicLinkDbContext>().Database.Migrate();
         return host;
+    }
+
+    /// <summary>Test-only: elevated roles are assigned by administrators, never by self-registration.</summary>
+    public async Task SetRoleAsync(string email, Role role, Guid? municipalityId)
+    {
+        using var scope = Services.CreateScope();
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<AppUser>>();
+        var user = await users.FindByEmailAsync(email) ?? throw new InvalidOperationException("User not found.");
+        user.Role = role;
+        user.MunicipalityId = municipalityId;
+        var result = await users.UpdateAsync(user);
+        if (!result.Succeeded) throw new InvalidOperationException(string.Join("; ", result.Errors.Select(e => e.Description)));
     }
 
     protected override void Dispose(bool disposing)
